@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
   ArrowLeft,
+  Bell,
   Check,
   ChevronRight,
   Clock3,
+  Heart,
   Home,
   MapPin,
   Minus,
   Package,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBag,
+  Truck,
   UserRound,
   X,
 } from 'lucide-react'
@@ -39,6 +43,8 @@ type Order = {
   status: 'En cours' | 'Livrée'
   date: string
   commune?: string
+  address?: string
+  phone?: string
 }
 
 const products: Product[] = [
@@ -56,6 +62,14 @@ function App() {
   )
   const [selectedBrand, setSelectedBrand] = useState(gasBrands[0].name)
   const [search, setSearch] = useState('')
+  const [favorites, setFavorites] = useState<number[]>(() => {
+    const saved = localStorage.getItem('gaz-house-favorites')
+    return saved ? JSON.parse(saved) : []
+  })
+  const [customerName, setCustomerName] = useState(() => localStorage.getItem('gaz-house-name') ?? '')
+  const [customerPhone, setCustomerPhone] = useState(() => localStorage.getItem('gaz-house-phone') ?? '')
+  const [deliveryAddress, setDeliveryAddress] = useState(() => localStorage.getItem('gaz-house-address') ?? '')
+  const [toast, setToast] = useState('')
   const [orders, setOrders] = useState<Order[]>(() => {
     const saved = localStorage.getItem('gaz-house-orders')
     return saved ? JSON.parse(saved) : [
@@ -71,6 +85,28 @@ function App() {
     localStorage.setItem('gaz-house-commune-v2', selectedCommune)
   }, [selectedCommune])
 
+  useEffect(() => {
+    localStorage.setItem('gaz-house-favorites', JSON.stringify(favorites))
+  }, [favorites])
+
+  useEffect(() => {
+    localStorage.setItem('gaz-house-name', customerName)
+  }, [customerName])
+
+  useEffect(() => {
+    localStorage.setItem('gaz-house-phone', customerPhone)
+  }, [customerPhone])
+
+  useEffect(() => {
+    localStorage.setItem('gaz-house-address', deliveryAddress)
+  }, [deliveryAddress])
+
+  useEffect(() => {
+    if (!toast) return
+    const timeout = window.setTimeout(() => setToast(''), 3200)
+    return () => window.clearTimeout(timeout)
+  }, [toast])
+
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(search.toLowerCase()),
   )
@@ -79,7 +115,10 @@ function App() {
     new Intl.NumberFormat('fr-CI', { maximumFractionDigits: 0 }).format(price)
 
   const placeOrder = () => {
-    if (!selectedProduct) return
+    if (!selectedProduct || !customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
+      setToast('Renseignez vos coordonnées de livraison')
+      return
+    }
     const order: Order = {
       id: 1000 + orders.length + 1,
       product: `${selectedProduct.name} · ${selectedBrand}`,
@@ -88,10 +127,13 @@ function App() {
       status: 'En cours',
       date: 'Aujourd’hui',
       commune: selectedCommune,
+      address: deliveryAddress,
+      phone: customerPhone,
     }
     setOrders((current) => [order, ...current])
     setSelectedProduct(null)
     setQuantity(1)
+    setToast('Commande confirmée — suivi disponible')
     setView('orders')
   }
 
@@ -102,19 +144,39 @@ function App() {
           <span className="brand-mark"><span /></span>
           <span>Gaz House</span>
         </button>
-        {view !== 'home' && (
-          <button className="icon-button" type="button" onClick={() => setView('home')} aria-label="Retour">
-            <ArrowLeft size={20} />
-          </button>
-        )}
+        <div className="header-actions">
+          {view !== 'home' && (
+            <button className="icon-button" type="button" onClick={() => setView('home')} aria-label="Retour">
+              <ArrowLeft size={20} />
+            </button>
+          )}
+          {view === 'home' && (
+            <>
+              <button className="header-icon" type="button" onClick={() => setToast('Aucune nouvelle notification')} aria-label="Notifications">
+                <Bell size={19} />
+                {orders.some((order) => order.status === 'En cours') && <i />}
+              </button>
+              <button className="header-cart" type="button" onClick={() => setView('orders')} aria-label="Voir les commandes">
+                <ShoppingBag size={18} />
+                <span>Commandes</span>
+                {orders.length > 0 && <b>{orders.length}</b>}
+              </button>
+            </>
+          )}
+        </div>
       </header>
 
       <main>
         {view === 'home' && (
           <>
             <section className="welcome">
+              <span className="hero-badge"><ShieldCheck size={14} /> Livraison locale sécurisée</span>
               <p>Votre énergie, simplement</p>
               <h1>Le gaz livré.<br /><strong>Sans détour.</strong></h1>
+              <div className="hero-benefits">
+                <span><Truck size={16} /> Livraison rapide</span>
+                <span><Check size={16} /> Prix transparents</span>
+              </div>
               <div className="hero-location">
                 <label className="location commune-location">
                   <MapPin size={16} />
@@ -196,6 +258,19 @@ function App() {
                 {filteredProducts.map((product) => (
                   <article className="product-card" key={product.id}>
                     <div className="product-visual" style={{ '--bottle': product.color } as CSSProperties}>
+                      <button
+                        className={`favorite-button ${favorites.includes(product.id) ? 'active' : ''}`}
+                        type="button"
+                        onClick={() => setFavorites((current) =>
+                          current.includes(product.id)
+                            ? current.filter((id) => id !== product.id)
+                            : [...current, product.id],
+                        )}
+                        aria-label={favorites.includes(product.id) ? `Retirer ${product.name} des favoris` : `Ajouter ${product.name} aux favoris`}
+                        aria-pressed={favorites.includes(product.id)}
+                      >
+                        <Heart size={16} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />
+                      </button>
                       <div className="bottle">
                         <span className="bottle-valve" />
                         <span className="bottle-logo"><span>G</span></span>
@@ -245,6 +320,13 @@ function App() {
                       <div><span>Commande #{order.id}</span><strong>{order.status}</strong></div>
                       <h3>{order.product}</h3>
                       <p>{order.quantity} bouteille{order.quantity > 1 ? 's' : ''} · {order.commune ?? 'Yopougon'} · {order.date}</p>
+                      {order.address && <p className="order-address"><MapPin size={13} /> {order.address}</p>}
+                      <div className="order-progress" aria-label={order.status === 'Livrée' ? 'Commande livrée' : 'Commande en cours de préparation'}>
+                        <span className="complete" /><i className={order.status === 'Livrée' ? 'complete' : 'current'} /><i className={order.status === 'Livrée' ? 'complete' : ''} />
+                      </div>
+                      <div className="order-progress-label">
+                        <span>Confirmée</span><span>{order.status === 'Livrée' ? 'En livraison' : 'Préparation'}</span><span>Livrée</span>
+                      </div>
                       <strong className="order-total">{formatPrice(order.total)} F</strong>
                     </div>
                   </article>
@@ -260,12 +342,26 @@ function App() {
             <h1>Mon compte</h1>
             <div className="profile-card">
               <div className="avatar">GH</div>
-              <div><strong>Compte invité</strong><span>Connectez-vous pour synchroniser vos commandes</span></div>
+              <div><strong>{customerName.trim() || 'Compte invité'}</strong><span>{customerPhone.trim() || 'Profil prêt pour vos prochaines commandes'}</span></div>
+            </div>
+            <div className="profile-form">
+              <label>
+                <span>Nom complet</span>
+                <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Votre nom" />
+              </label>
+              <label>
+                <span>Téléphone</span>
+                <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" placeholder="+225 07 00 00 00 00" />
+              </label>
+              <label>
+                <span>Adresse principale</span>
+                <input value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="Quartier, rue, repère" />
+              </label>
             </div>
             <div className="settings-list">
               <button type="button" onClick={() => setView('map')}><MapPin size={20} /><span><strong>Commune de livraison</strong><small>{selectedCommune === ALL_COMMUNES ? 'District autonome d’Abidjan' : `${selectedCommune}, Abidjan`}</small></span><ChevronRight size={18} /></button>
-              <button type="button"><Package size={20} /><span><strong>Mes commandes</strong><small>{orders.length} commande{orders.length > 1 ? 's' : ''}</small></span><ChevronRight size={18} /></button>
-              <button type="button"><Clock3 size={20} /><span><strong>Heures de livraison</strong><small>7h00 – 21h00</small></span><ChevronRight size={18} /></button>
+              <button type="button" onClick={() => setView('orders')}><Package size={20} /><span><strong>Mes commandes</strong><small>{orders.length} commande{orders.length > 1 ? 's' : ''}</small></span><ChevronRight size={18} /></button>
+              <button type="button" onClick={() => setToast('Livraison disponible de 7h00 à 21h00')}><Clock3 size={20} /><span><strong>Heures de livraison</strong><small>7h00 – 21h00</small></span><ChevronRight size={18} /></button>
             </div>
           </section>
         )}
@@ -306,9 +402,23 @@ function App() {
                 <button type="button" onClick={() => setQuantity((value) => Math.min(9, value + 1))} aria-label="Ajouter"><Plus size={16} /></button>
               </div>
             </div>
+            <div className="checkout-fields">
+              <label>
+                <span>Nom complet</span>
+                <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Votre nom" />
+              </label>
+              <label>
+                <span>Téléphone</span>
+                <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" placeholder="+225 07 00 00 00 00" />
+              </label>
+              <label className="checkout-address-field">
+                <span>Adresse précise</span>
+                <input value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="Quartier, rue, repère" />
+              </label>
+            </div>
             <div className="delivery-address">
               <MapPin size={19} />
-              <div><span>Commune de livraison</span><strong>{selectedCommune === ALL_COMMUNES ? 'À préciser' : `${selectedCommune}, Abidjan`}</strong></div>
+              <div><span>Livraison · {selectedCommune === ALL_COMMUNES ? 'Commune à préciser' : selectedCommune}</span><strong>{deliveryAddress.trim() || 'Adresse à renseigner'}</strong></div>
               <ChevronRight size={18} />
             </div>
             <div className="checkout-total">
@@ -330,6 +440,12 @@ function App() {
               {selectedCommune === ALL_COMMUNES ? 'Choisir une commune' : 'Confirmer la commande'}
             </button>
           </section>
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <Check size={17} />
+          <span>{toast}</span>
         </div>
       )}
     </div>

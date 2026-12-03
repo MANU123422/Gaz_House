@@ -13,6 +13,10 @@ Le répertoire local de stations et dépôts cartographiés est renseigné pour 
 - Sélection et mémorisation de la commune de livraison
 - Catalogue de marques et formats de bouteilles
 - Commandes de démonstration conservées dans le navigateur
+- Profil client avec nom, téléphone et adresse enregistrés
+- Favoris de produits, recherche et sélection de quantité
+- Suivi visuel des commandes et confirmation avant validation
+- Notifications locales et compteur des commandes en cours
 - Carte interactive (fond CARTO et données OpenStreetMap), répertoire Yopougon et lien d’itinéraire
 - Recherche cartographique OpenStreetMap pour les autres communes
 
