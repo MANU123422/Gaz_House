@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import MapView from './MapView'
+import ChatAssistant from './ChatAssistant'
 import { gasBrands } from './data/brands'
 import { ALL_COMMUNES, abidjanCommunes } from './data/communes'
 import './App.css'
@@ -442,6 +443,18 @@ function App() {
           </section>
         </div>
       )}
+      <ChatAssistant
+        products={products}
+        selectedCommune={selectedCommune}
+        onOpenMap={() => setView('map')}
+        onOpenOrders={() => setView('orders')}
+        onOpenAccount={() => setView('account')}
+        onStartPurchase={(product) => {
+          setView('home')
+          setQuantity(1)
+          setSelectedProduct(product)
+        }}
+      />
       {toast && (
         <div className="toast" role="status">
           <Check size={17} />

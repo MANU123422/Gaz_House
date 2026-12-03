@@ -17,6 +17,8 @@ Le répertoire local de stations et dépôts cartographiés est renseigné pour 
 - Favoris de produits, recherche et sélection de quantité
 - Suivi visuel des commandes et confirmation avant validation
 - Notifications locales et compteur des commandes en cours
+- Assistant réceptionniste activable à la demande : orientation client, livreur et point de vente
+- Parcours guidé du premier achat relié directement au formulaire de commande
 - Carte interactive (fond CARTO et données OpenStreetMap), répertoire Yopougon et lien d’itinéraire
 - Recherche cartographique OpenStreetMap pour les autres communes
 
